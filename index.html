@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MN Class D Knowledge Test — Practice Quiz</title>
+<style>
+  :root{
+    --bg:#0f1420; --card:#1a2232; --card2:#222c40; --line:#2e3a52;
+    --txt:#e8edf6; --muted:#9fb0c8; --accent:#4f8cff; --accent2:#3a6fd8;
+    --good:#2ecc71; --goodbg:#143326; --bad:#ff5c5c; --badbg:#3a1d1d;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.5}
+  .wrap{max-width:760px;margin:0 auto;padding:20px 16px 60px}
+  h1{font-size:1.4rem;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:.9rem;margin-bottom:20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px}
+  button{font:inherit;cursor:pointer;border:none;border-radius:10px;padding:12px 18px;color:#fff;background:var(--accent);transition:.15s;font-weight:600}
+  button:hover{background:var(--accent2)}
+  button:disabled{opacity:.5;cursor:default}
+  .btn-ghost{background:transparent;border:1px solid var(--line);color:var(--txt)}
+  .btn-ghost:hover{background:var(--card2)}
+  .btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+  .bar{height:8px;background:var(--card2);border-radius:99px;overflow:hidden;margin:14px 0}
+  .bar > i{display:block;height:100%;background:var(--accent);width:0;transition:.25s}
+  .meta{display:flex;justify-content:space-between;color:var(--muted);font-size:.85rem;margin-bottom:6px}
+  .topic{display:inline-block;font-size:.72rem;color:var(--muted);background:var(--card2);padding:3px 9px;border-radius:99px;margin-bottom:12px}
+  .q{font-size:1.1rem;font-weight:600;margin:4px 0 16px}
+  .opt{display:block;width:100%;text-align:left;background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:13px 15px;margin-bottom:10px;font-weight:500}
+  .opt:hover{border-color:var(--accent)}
+  .opt.correct{background:var(--goodbg);border-color:var(--good)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .opt:disabled{cursor:default}
+  .exp{background:var(--card2);border-left:3px solid var(--accent);border-radius:8px;padding:12px 14px;margin-top:4px;font-size:.92rem;color:var(--muted)}
+  .exp b{color:var(--txt)}
+  .big{font-size:2.6rem;font-weight:800;margin:6px 0}
+  .pass{color:var(--good)} .fail{color:var(--bad)}
+  .missrow{border-top:1px solid var(--line);padding:12px 0;font-size:.9rem}
+  .missrow:first-child{border-top:none}
+  .pill{font-size:.75rem;padding:2px 8px;border-radius:99px;background:var(--badbg);color:var(--bad);margin-left:6px}
+  .hide{display:none}
+  .note{font-size:.78rem;color:var(--muted);margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+  .toggle{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:.9rem;margin-top:12px}
+  .toggle input{width:16px;height:16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🚗 Minnesota Class D Knowledge Test — Practice</h1>
+  <div class="sub">Pass mark: 80% (32/40 on the real test). This quiz tracks what you miss so you can redo just those.</div>
+
+  <!-- START -->
+  <div id="start" class="card">
+    <div id="wrongAvail" class="hide" style="margin-bottom:14px;padding:12px;background:var(--badbg);border-radius:10px;color:var(--txt)">
+      You have <b id="wrongCount">0</b> questions you got wrong last time.
+    </div>
+    <div class="btn-row">
+      <button onclick="startQuiz('all')">Start full quiz (<span id="totalN">0</span> Q)</button>
+      <button id="retryBtn" class="btn-ghost hide" onclick="startQuiz('wrong')">🔁 Retry only my wrong ones (<span id="wrongN">0</span>)</button>
+    </div>
+    <label class="toggle"><input type="checkbox" id="shuffle" checked> Shuffle question order</label>
+    <div class="note">Includes all 25 questions from the <b>official MN DPS Class D Practice Test</b> (public domain), 21 questions drawn from the <b>official 2026 MN Driver's Manual</b> (with chapter cites), the 7 free samples from driving-tests.org, plus more manual-based questions. "Official ·" and "Manual ·" questions are the highest-value ones. This is practice — the real exam pulls 40 from a non-public state bank.</div>
+  </div>
+
+  <!-- QUIZ -->
+  <div id="quiz" class="card hide">
+    <div class="meta"><span id="progress">Question 1</span><span id="score">Score: 0</span></div>
+    <div class="bar"><i id="barFill"></i></div>
+    <span class="topic" id="topic"></span>
+    <div class="q" id="qText"></div>
+    <div id="opts"></div>
+    <div id="exp" class="exp hide"></div>
+    <div class="btn-row">
+      <button id="nextBtn" class="hide" onclick="next()">Next →</button>
+      <button class="btn-ghost" onclick="quitToStart()">Quit</button>
+    </div>
+  </div>
+
+  <!-- RESULT -->
+  <div id="result" class="card hide">
+    <div style="text-align:center">
+      <div class="big" id="pct">0%</div>
+      <div id="verdict"></div>
+      <div class="sub" id="scoreLine"></div>
+    </div>
+    <div id="missList"></div>
+    <div class="btn-row" style="justify-content:center">
+      <button id="resRetry" class="hide" onclick="startQuiz('wrong')">🔁 Retry my wrong ones (<span id="resWrongN">0</span>)</button>
+      <button class="btn-ghost" onclick="quitToStart()">Back to start</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------- QUESTION BANK ---------- */
+const QUESTIONS = [
+  // --- 7 free samples from driving-tests.org (manual-cited) ---
+  {t:"Distracted Driving",q:"In Minnesota, which is true about using a cell phone while driving (fully licensed driver)?",o:["You may hold your phone only while stopped at a red light","You may not hold your phone at all, but may use voice commands or single-touch activation","You may hold your phone for calls only","Hands-free is required only for drivers under 18"],a:1,e:"MN's Hands-Free law (Aug 1, 2019): fully licensed drivers can call/listen/navigate, but only by voice command or single-touch — never holding the phone."},
+  {t:"Speed Limits",q:"On a MN road with no posted speed signs, what is the default limit in an alley?",o:["15 mph","10 mph","20 mph","25 mph"],a:1,e:"Three MN defaults when unposted: 10 mph in alleys, 30 mph on urban/town roads, 55 mph everywhere else."},
+  {t:"Passing",q:"When lawfully passing on a two-way, two-lane highway posted 55 mph or higher, the speed limit for you:",o:["Stays the same — don't exceed it","Increases by 10 mph during the pass","Increases by 5 mph during the pass","Does not apply while passing"],a:1,e:"On two-lane highways posted 55+, your limit rises 10 mph while lawfully passing, then you return to the posted limit."},
+  {t:"Provisional License",q:"During the first six months of a MN provisional license, which restriction applies?",o:["No driving 10 PM–5 AM ever","No driving midnight–5 AM unless for work, school events, or with a licensed driver 25+","No nighttime limits, one passenger under 20","No driving after dark unless a parent is present"],a:1,e:"Provisional drivers have a midnight–5 AM curfew for the first 6 months (work/school/25+ driver exceptions) and a one-passenger-under-20 limit."},
+  {t:"School Buses",q:"When a school bus has red lights flashing and stop arm out, how close may you stop?",o:["At least 10 feet","At least 20 feet","At least 30 feet","At least 50 feet"],a:1,e:"Stop at least 20 feet away. Passing is illegal until lights stop and the arm retracts. Fines start at $500."},
+  {t:"Traffic Signals",q:"When does MN allow a left turn on a red light?",o:["From any road onto a one-way, after stopping","From a one-way street onto another one-way street, after stopping and yielding","Never","At any intersection with no approaching cars"],a:1,e:"Left on red is allowed only one-way → one-way, after a complete stop and yielding, and only if no 'No Turn on Red' sign."},
+  {t:"Penalties",q:"What happens to your driving privileges if caught driving over 100 mph in MN?",o:["Fine but no license action","30-day suspension","Revoked for a minimum of six months","Retake the knowledge test but keep your license"],a:2,e:"Driving over 100 mph triggers automatic revocation for at least six months, on top of any fines."},
+
+  // --- Written from the official MN Driver's Manual (public domain) ---
+  {t:"Headlights",q:"When must you turn on your headlights in Minnesota?",o:["Only between midnight and 5 AM","From sunset to sunrise, and whenever visibility is under 500 feet","Only in rain","Only on freeways"],a:1,e:"Headlights are required sunset-to-sunrise and any time weather drops visibility below 500 feet."},
+  {t:"Freeway Driving",q:"What is the speed limit on most rural interstate freeways in Minnesota?",o:["55 mph","65 mph","70 mph","75 mph"],a:2,e:"Rural interstates are 70 mph; urban freeways are typically 65 mph."},
+  {t:"Lane Use",q:"On a multi-lane freeway, the left lane is primarily for:",o:["Slow traffic","Passing","Trucks","Carpools"],a:1,e:"The left lane is for passing. Cruising in the left lane while not passing is improper lane use."},
+  {t:"Lane Changes",q:"Before changing lanes you should:",o:["Signal only","Signal, check mirrors, and turn your head to check the blind spot","Just check mirrors","Honk first"],a:1,e:"Mirrors have blind spots — signal, check mirrors, AND physically turn your head before moving over."},
+  {t:"Right-of-Way",q:"At an uncontrolled intersection, two cars arrive at the same time. Who yields?",o:["The car on the right has the right of way","The faster car goes","The larger vehicle goes","Whoever arrived first, always"],a:0,e:"When two vehicles reach an uncontrolled intersection together, the vehicle on the LEFT yields to the one on the right."},
+  {t:"Right-of-Way",q:"When turning left at an intersection, you must yield to:",o:["Nobody if you arrived first","Oncoming traffic and pedestrians in the crosswalk","Only pedestrians","Only oncoming trucks"],a:1,e:"A left-turning driver yields to oncoming traffic and crosswalk pedestrians, even if you got there first."},
+  {t:"Turning & U-Turns",q:"U-turns in Minnesota are:",o:["Always legal","Prohibited at signalized intersections unless a sign permits, and illegal where visibility is under 500 ft","Only legal on freeways","Legal anywhere if quick"],a:1,e:"No U-turns at signals unless posted, and never on curves/hills where you can't see 500 ft each way."},
+  {t:"Alcohol & DWI",q:"The blood alcohol concentration (BAC) limit for a driver 21 or older in Minnesota is:",o:["0.05","0.08","0.10","0.12"],a:1,e:"0.08 is the legal limit for drivers 21+. You can still be charged below that if impaired."},
+  {t:"Alcohol & DWI",q:"Under Minnesota's 'implied consent' law, by driving you agree to:",o:["Pay any ticket immediately","Chemical testing (breath/blood/urine) if lawfully arrested for DWI","Let police search your car anytime","Waive your license"],a:1,e:"Driving in MN means you consent to chemical testing if lawfully arrested for DWI. Refusal carries its own penalties."},
+  {t:"Alcohol & DWI",q:"For drivers under 21, how much alcohol can be in their system while driving?",o:["Up to 0.08","Up to 0.05","Up to 0.02","None — zero tolerance"],a:3,e:"Minnesota has zero tolerance for under-21 drivers — any measurable amount is a violation."},
+  {t:"Seat Belts",q:"Minnesota's seat belt law requires:",o:["Only the driver to buckle up","Only front-seat occupants","The driver and all passengers to be buckled or properly restrained","Belts only on freeways"],a:2,e:"Driver and every passenger must be belted/restrained. It's a primary offense — you can be stopped for it alone."},
+  {t:"Speed Limits",q:"With no posted sign, the default speed limit on an urban or town street is:",o:["20 mph","25 mph","30 mph","35 mph"],a:2,e:"Unposted urban/town roads default to 30 mph in Minnesota."},
+  {t:"Following Distance",q:"In good conditions, what following distance does Minnesota recommend?",o:["1 second","At least 3 seconds","Half a car length","10 seconds"],a:1,e:"Use at least a 3-second gap — and increase it in rain, snow, or ice where stopping distance grows."},
+  {t:"Winter Driving",q:"On snow or ice, your following distance should be:",o:["The same as normal","Shorter so you don't lose the car ahead","Increased well beyond the 3-second rule","Exactly 2 seconds"],a:2,e:"Stopping distance can triple or quadruple on ice, so the normal 3–4 second rule isn't enough — leave much more room."},
+  {t:"Skidding",q:"If your car begins to skid, you should:",o:["Slam the brakes","Steer in the direction you want the front of the car to go, easing off the gas","Accelerate hard","Yank the wheel the opposite way"],a:1,e:"Ease off the accelerator and steer gently where you want to go. Hard braking makes a skid worse."},
+  {t:"Roundabouts",q:"When entering a roundabout you must:",o:["Stop fully at the entrance","Yield to traffic already circulating, then enter when clear","Enter at full speed","Go clockwise"],a:1,e:"Yield to traffic already in the roundabout, enter when there's a gap, and travel counterclockwise."},
+  {t:"Signs",q:"A red octagonal sign always means:",o:["Yield","Stop","Do not enter","Wrong way"],a:1,e:"An octagon (8 sides) is always STOP — come to a complete stop behind the line/crosswalk."},
+  {t:"Signs",q:"A downward-pointing triangle sign means:",o:["Stop","Yield","No passing","Merge"],a:1,e:"The inverted triangle is YIELD — slow down and give the right of way; stop if needed."},
+  {t:"Signs",q:"A yellow diamond-shaped sign is a:",o:["Regulatory sign","Warning sign","Guide sign","Construction sign"],a:1,e:"Yellow diamonds are warning signs — curve, intersection, pedestrians, etc. ahead."},
+  {t:"Signs",q:"An orange sign or cones indicate:",o:["A school zone","A construction or work zone","A hospital","A rest area"],a:1,e:"Orange means road work. Slow down — fines are often doubled in work zones."},
+  {t:"Pavement Markings",q:"A solid yellow line on your side of the road means:",o:["Passing is allowed","Do not pass","Two-way left turn lane","Bike lane"],a:1,e:"A solid yellow line on your side means no passing. Dashed yellow means passing is allowed when safe."},
+  {t:"Pavement Markings",q:"Double solid yellow center lines mean:",o:["Passing allowed both directions","No passing in either direction","One-way street","Shoulder ahead"],a:1,e:"Two solid yellow lines mean neither direction may pass."},
+  {t:"Traffic Signals",q:"A flashing red traffic light means:",o:["Speed up","Treat it as a stop sign — stop, then proceed when safe","Yield only","The light is broken, ignore it"],a:1,e:"Flashing red = stop sign: full stop, yield, then go when clear. Flashing yellow = slow down and proceed with caution."},
+  {t:"Traffic Signals",q:"A steady yellow light means:",o:["Speed up to beat the red","The light is about to turn red — stop if you can do so safely","Stop immediately always","Go, it's a suggestion"],a:1,e:"Yellow warns red is coming. Stop if you can do so safely; don't accelerate to beat it."},
+  {t:"Right Turn on Red",q:"Right turn on a red light in Minnesota is:",o:["Never allowed","Allowed after a complete stop and yielding, unless a sign prohibits it","Allowed without stopping","Only allowed for trucks"],a:1,e:"Right on red is legal after stopping and yielding to pedestrians/traffic, unless a 'No Turn on Red' sign is posted."},
+  {t:"Emergency Vehicles",q:"Minnesota's 'Move Over' law requires you to:",o:["Honk at stopped emergency vehicles","Move over a lane or slow down for stopped emergency/maintenance vehicles with lights on","Stop completely on the freeway","Do nothing if you're in the far lane"],a:1,e:"Move over a lane when you can; if you can't, slow down. Applies to police, fire, EMS, tow, and maintenance vehicles with flashing lights."},
+  {t:"Emergency Vehicles",q:"When an emergency vehicle approaches with lights and siren, you should:",o:["Speed up to get out of the way","Pull to the right edge of the road and stop until it passes","Stop in your lane immediately","Follow closely behind it"],a:1,e:"Pull over to the right and stop until it passes. Never follow an emergency vehicle closely."},
+  {t:"Railroad Crossings",q:"At a railroad crossing with flashing lights or lowered gates, you must:",o:["Drive around the gates if no train is visible","Stop and wait until the gates rise and lights stop","Honk and proceed","Slow to 10 mph and continue"],a:1,e:"Stop and wait — never drive around lowered gates. Proceed only when gates are up and lights stop."},
+  {t:"Fog",q:"In fog, you should use your:",o:["High beams","Low beams","Hazard lights while moving","Interior lights"],a:1,e:"Use low beams in fog — high beams reflect off the fog and reduce visibility further."},
+  {t:"Parking",q:"You may NOT park:",o:["More than 12 inches from the curb","In front of a driveway, on a crosswalk, or blocking a fire hydrant","On any residential street","Facing downhill"],a:1,e:"Never park blocking driveways, crosswalks, hydrants, or in other posted/no-parking zones."},
+  {t:"Hydroplaning",q:"If your tires start to hydroplane on wet roads, you should:",o:["Brake hard","Ease off the gas and keep the wheel steady","Accelerate through it","Turn sharply"],a:1,e:"Ease off the accelerator and hold the wheel steady until the tires regain grip. Avoid hard braking or steering."},
+
+  // --- 25 OFFICIAL questions from the MN DPS Class D Practice Knowledge Test (public domain) ---
+  {t:"Official · Pavement Markings",q:"You may pass another vehicle if the line dividing your lane from the lane you wish to enter is a ____ line.",o:["Broken white","Double solid yellow","Solid yellow","Solid white"],a:0,e:"A broken (dashed) line may be crossed to pass or change lanes when safe. Solid lines mean stay put. [Ch.5]"},
+  {t:"Official · Turns",q:"When making a turn, you must ____ your speed.",o:["Increase","Maintain","Vary","Reduce"],a:3,e:"Reduce speed before a turn so you keep control through it. [Ch.3]"},
+  {t:"Official · Driving Conditions",q:"To prepare for anything coming up on the road ahead, you should:",o:["Continually scan the entire road and all roadsides","Stare straight ahead at all times","Drive with your left foot resting on the brake","Keep focus toward the middle of the road"],a:0,e:"Use the SIPDE system — continually scan the whole road and roadsides to spot hazards early. [Ch.6]"},
+  {t:"Official · Emergencies",q:"You're driving on a busy street and your accelerator sticks open. You should:",o:["Blow your horn","Slam on your brakes","Turn on your four-way flashers (shift to neutral, steer to safety)"],a:2,e:"Don't slam the brakes — shift to neutral, steer to safety, and use flashers to warn others. [Ch.6]"},
+  {t:"Official · Intersections",q:"At a reduced conflict intersection (J-turn), you may not turn left directly across the highway.",o:["True","False"],a:0,e:"True — you turn right then make a U-turn instead of crossing or turning left directly. [Ch.3]"},
+  {t:"Official · Night Driving",q:"At night, it is hardest to see:",o:["Road signs","Pedestrians","Other motorists","Streetlights"],a:1,e:"Pedestrians are hardest to see at night — unlit and often in dark clothing. [Ch.4]"},
+  {t:"Official · Parking",q:"If you stop along the road at night, you should:",o:["Turn off all your lights","Use parking lights only","Use headlights only","Turn on emergency flashers and leave low beams on"],a:3,e:"Use flashers and keep low beams on so others can see your stopped vehicle. [Ch.3]"},
+  {t:"Official · Pedestrians",q:"Pedestrians using guide dogs or white canes must:",o:["Be given the right-of-way at corners","Cross only at intersections with traffic controls","Never cross without help from other pedestrians"],a:0,e:"Always yield the right-of-way to pedestrians using guide dogs or white canes. [Ch.4]"},
+  {t:"Official · Lane Changes",q:"Before you leave a parallel parking space, you should:",o:["Sound your horn","Turn on your 4-way flasher","Look for traffic by turning your head","Check only your inside mirror"],a:2,e:"Turn your head and check traffic/blind spot before pulling out — mirrors alone miss cars. [Ch.3]"},
+  {t:"Official · Lane Use",q:"On a road with three or more lanes in the same direction, stay in the ____ lane except to pass.",o:["Left-hand","Shoulder","Middle","Right-hand"],a:3,e:"Keep right except to pass; left lanes are for passing. [Ch.3]"},
+  {t:"Official · Weather",q:"When driving through fog or rain, it is advisable to:",o:["Turn on parking lights only","Turn on 4-way hazard lights","Turn on headlights to low-beam"],a:2,e:"Use low beams in fog/rain — high beams reflect back and cut visibility. [Ch.6]"},
+  {t:"Official · Distracted Driving",q:"Preparing to smoke and smoking while driving are:",o:["No effect on driving","Help maintain alertness","Distracting activities","Not distracting"],a:2,e:"Smoking is a distracting activity — it takes attention and a hand off driving. [Ch.6]"},
+  {t:"Official · Alcohol & Drugs",q:"What does alcohol do to your driving skills and judgment?",o:["No effect on either","No effect on judgment but harms skills","Helps skills but harms judgment","Harms both skills and judgment"],a:3,e:"Alcohol impairs both driving skills and judgment — no amount is safe for driving. [Ch.8]"},
+  {t:"Official · Signals",q:"A red arrow pointing right on a traffic light means:",o:["Turn right after a complete stop","Do not turn right until the light turns green","Turn right after slowing and checking","Turn right if no pedestrians are crossing"],a:1,e:"A red arrow means stop — no turn in that direction until the signal changes. [Ch.5]"},
+  {t:"Official · Entering Traffic",q:"When you enter traffic from a stop (e.g., pulling from the curb), you:",o:["Drive slower than traffic for 200 feet","Need a large enough gap to reach the speed of traffic","Wait for the first vehicle to pass, then pull in"],a:1,e:"Wait for a gap big enough to merge and reach traffic speed without forcing others to slow. [Ch.3/6]"},
+  {t:"Official · Emergencies",q:"You should always use your emergency flashers when:",o:["Double parked in a traffic lane","Parked in a marked parking spot","Your vehicle has broken down on the roadway"],a:2,e:"Use flashers when broken down on the road to warn approaching traffic. [Ch.6]"},
+  {t:"Official · Traffic Officers",q:"The light is red, but a police officer waves you through. You should:",o:["Refuse to move","Proceed as the officer directs","Honk your horn"],a:1,e:"An officer's directions override traffic signals — follow the officer. [Ch.5]"},
+  {t:"Official · Distracted Driving",q:"If you are a minor and your cell phone rings while driving, you should:",o:["Answer if you have a hands-free device","Let the call go to voicemail","Answer if it's from a parent/guardian","Text that you're driving"],a:1,e:"Drivers under 18 can't use a phone at all while driving — let it go to voicemail. [Ch.1/8]"},
+  {t:"Official · Night Driving",q:"At night, if an oncoming vehicle fails to dim its high beams, look:",o:["Toward the center of the road","Toward the right edge of your lane","Toward the left edge of your lane","Straight ahead in your lane"],a:1,e:"Glance to the right edge of your lane to avoid the glare while staying on course. [Ch.8]"},
+  {t:"Official · Teen Drivers",q:"Teenage drivers are more likely to be involved in a crash when:",o:["Driving with adult passengers","Driving with teenage passengers","Driving with no passengers"],a:1,e:"Crash risk rises with teen passengers — the reason for the provisional passenger limit. [Ch.1]"},
+  {t:"Official · Headlights",q:"Use your headlights on rainy, snowy, or foggy days:",o:["On high beam","So other drivers can see you","To warn others of bad conditions"],a:1,e:"In poor weather, headlights are mainly about being seen by others — use low beams. [Ch.2/8]"},
+  {t:"Official · Turns",q:"When you want to make a right turn, your car must be:",o:["Near the center of the street","Close to the left side","Close to the right side"],a:2,e:"Position close to the right curb before a right turn so you don't cut the corner. [Ch.3]"},
+  {t:"Official · Signals",q:"When a traffic light turns green, should you go immediately?",o:["No, wait five seconds","Yes, or risk a gridlock ticket","Yes, but yield to any vehicle or person still in the intersection"],a:2,e:"Green means go only after yielding to anyone still clearing the intersection. [Ch.5]"},
+  {t:"Official · Work Zones",q:"If you see orange construction signs and cones on a freeway, you must:",o:["Change lanes and keep your speed","Be prepared for workers and equipment ahead","Slow because the lane ends"],a:1,e:"Orange = work zone. Expect workers/equipment, slow down, stay alert. [Ch.5]"},
+  {t:"Official · Traffic Stops",q:"After being pulled over, the driver should immediately exit and approach the officer's car.",o:["True","False"],a:1,e:"False — stay in your vehicle, keep hands visible, and wait for the officer to approach. [Ch.4]"},
+
+  // --- 21 questions written from the official 2026 MN Driver's Manual (verified figures, public domain) ---
+  {t:"Manual · Parking",q:"You may not park within how many feet of a crosswalk at an intersection?",o:["10 feet","20 feet","30 feet","50 feet"],a:1,e:"No parking within 20 feet of a crosswalk at an intersection. [Ch.3]"},
+  {t:"Manual · Parking",q:"You may not park within how many feet of a fire hydrant?",o:["5 feet","10 feet","15 feet","20 feet"],a:1,e:"Keep at least 10 feet from a fire hydrant. [Ch.3]"},
+  {t:"Manual · Parking",q:"You may not park within how many feet of the nearest rail of a railroad crossing?",o:["20 feet","30 feet","50 feet","100 feet"],a:2,e:"No parking within 50 feet of the nearest rail of a railroad crossing. [Ch.3]"},
+  {t:"Manual · Parking",q:"You may not park within how many feet of a stop sign, traffic signal, or flashing light on the roadside?",o:["15 feet","30 feet","50 feet","75 feet"],a:1,e:"Keep at least 30 feet from a stop sign, signal, or flashing light. [Ch.3]"},
+  {t:"Manual · Headlights",q:"High-beam headlights must make objects visible at least how far ahead?",o:["150 feet","250 feet","350 feet","500 feet"],a:2,e:"High beams must light objects at least 350 feet ahead — replace them if they don't. [Ch.2]"},
+  {t:"Manual · Headlights",q:"You must use headlights when you cannot see the road ahead for at least:",o:["200 feet","300 feet","500 feet","1,000 feet"],a:2,e:"Turn on headlights in rain, snow, fog, or any time you can't see at least 500 feet ahead. [Ch.2]"},
+  {t:"Manual · Turn Signals",q:"You must signal at least how far before turning or changing lanes?",o:["50 feet","100 feet","150 feet","200 feet"],a:1,e:"Signal at least 100 feet before the turn/lane change, and keep signaling until it's complete. [Ch.3]"},
+  {t:"Manual · Passing",q:"You may not pass on a curve or hill unless you can see the road ahead for at least:",o:["300 feet","500 feet","700 feet","1,000 feet"],a:2,e:"Don't pass on a curve or hill where you can't see at least 700 feet ahead. [Ch.3]"},
+  {t:"Manual · Passing",q:"You may not pass within how many feet of an intersection, underpass, tunnel, or railroad crossing?",o:["50 feet","100 feet","150 feet","200 feet"],a:1,e:"No passing within 100 feet of an intersection, underpass, tunnel, or railroad crossing. [Ch.3]"},
+  {t:"Manual · Passing",q:"When passing, you must return to the right lane before coming within how many feet of an oncoming vehicle?",o:["50 feet","100 feet","200 feet","300 feet"],a:1,e:"Return to your lane before you're within 100 feet of an oncoming vehicle. [Ch.3]"},
+  {t:"Manual · School Buses",q:"In a speed zone of 35 mph or less, a school bus turns on its yellow warning lights at least how far before stopping?",o:["50 feet","100 feet","200 feet","300 feet"],a:1,e:"Yellow lights come on at least 100 feet before a stop in zones ≤35 mph (300 feet in faster zones). [Ch.4]"},
+  {t:"Manual · Sharing the Road",q:"When passing a bicyclist, you must leave at least how much space?",o:["1 foot","2 feet","3 feet","5 feet"],a:2,e:"Minnesota law requires at least 3 feet of clearance when passing a bicyclist. [Ch.4]"},
+  {t:"Manual · Emergency Vehicles",q:"You may not follow within how many feet of a firefighting vehicle responding to a call?",o:["200 feet","300 feet","500 feet","1,000 feet"],a:2,e:"Only vehicles on emergency business may follow within 500 feet of a responding fire vehicle. [Ch.4]"},
+  {t:"Manual · Stopping Distance",q:"About how far does an average passenger car traveling 55 mph need to stop?",o:["50–60 feet","130–140 feet","250–300 feet","Over 400 feet"],a:1,e:"An average car at 55 mph stops in ~130–140 feet; a loaded tractor-trailer may need over 400 feet. [Ch.6]"},
+  {t:"Manual · Railroad Crossings",q:"At a railroad crossing, you must stop at least how far from the nearest rail?",o:["5 feet","10 feet","20 feet","30 feet"],a:1,e:"Stop at least 10 feet from the nearest rail or gate, and cross only when you can clear it without stopping. [Ch.4]"},
+  {t:"Manual · Slow Vehicles",q:"A slow-moving vehicle (SMV) emblem must be displayed on vehicles that travel at:",o:["20 mph or less","25 mph or less","30 mph or less","40 mph or less"],a:2,e:"The orange SMV triangle goes on vehicles that travel 30 mph or less. [Ch.5]"},
+  {t:"Manual · Move Over Law",q:"On a multi-lane road, the Move Over Law requires you to:",o:["Stop completely until the vehicle leaves","Move to the lane farthest away from the stopped vehicle","Honk to warn the workers","Speed up past it"],a:1,e:"Move to the lane farthest from a stopped emergency/authorized vehicle; if you can't, slow down. [Ch.4]"},
+  {t:"Manual · Mopeds",q:"In Minnesota, a 'motorized bicycle' (moped) is defined by a top speed of:",o:["20 mph or less","30 mph or less","40 mph or less","45 mph or less"],a:1,e:"A moped is defined by its speed capacity of 30 mph or less. [Ch.4]"},
+  {t:"Manual · Truck Blind Spots",q:"A large truck's rear blind spot can extend up to how far behind the trailer?",o:["50 feet","100 feet","200 feet","300 feet"],a:2,e:"Truck blind spots reach ~20 feet in front and up to 200 feet behind — if you can't see the mirrors, the driver can't see you. [Ch.6]"},
+  {t:"Manual · Permits",q:"A new driver age 19 or older must hold an instruction permit for at least how long before the road test?",o:["One month","Three months","Six months","One year"],a:1,e:"19+ must hold the permit at least 3 months (90 days); age 18 and under must hold it 6 months. [Ch.1]"},
+  {t:"Manual · Crash Safety",q:"According to the manual, a crash can be fatal at speeds as low as:",o:["5 mph","12 mph","25 mph","40 mph"],a:1,e:"You can be killed in a crash even at speeds as low as 12 mph — always buckle up. [Ch.4]"}
+];
+
+/* ---------- STATE ---------- */
+const PASS = 0.8;
+const LS_KEY = "mn_quiz_wrong_v1";
+let order=[], idx=0, score=0, answered=false, missedThisRun=[], mode="all";
+
+function loadWrong(){ try{ return JSON.parse(localStorage.getItem(LS_KEY))||[]; }catch(e){ return []; } }
+function saveWrong(arr){ try{ localStorage.setItem(LS_KEY, JSON.stringify([...new Set(arr)])); }catch(e){} }
+
+function refreshStart(){
+  document.getElementById("totalN").textContent = QUESTIONS.length;
+  const w = loadWrong();
+  const has = w.length>0;
+  document.getElementById("wrongAvail").classList.toggle("hide",!has);
+  document.getElementById("retryBtn").classList.toggle("hide",!has);
+  document.getElementById("wrongCount").textContent = w.length;
+  document.getElementById("wrongN").textContent = w.length;
+}
+
+function startQuiz(m){
+  mode=m;
+  let pool = m==="wrong" ? loadWrong().slice() : QUESTIONS.map((_,i)=>i);
+  if(pool.length===0){ alert("No wrong questions saved yet — take the full quiz first."); return; }
+  if(document.getElementById("shuffle").checked){ for(let i=pool.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[pool[i],pool[j]]=[pool[j],pool[i]];} }
+  order=pool; idx=0; score=0; missedThisRun=[];
+  show("quiz"); render();
+}
+
+function render(){
+  answered=false;
+  const qi=order[idx], q=QUESTIONS[qi];
+  document.getElementById("progress").textContent=`Question ${idx+1} of ${order.length}`;
+  document.getElementById("score").textContent=`Score: ${score}`;
+  document.getElementById("barFill").style.width=`${(idx/order.length)*100}%`;
+  document.getElementById("topic").textContent=q.t;
+  document.getElementById("qText").textContent=q.q;
+  const ob=document.getElementById("opts"); ob.innerHTML="";
+  q.o.forEach((text,i)=>{
+    const b=document.createElement("button");
+    b.className="opt"; b.textContent=text;
+    b.onclick=()=>choose(i,b);
+    ob.appendChild(b);
+  });
+  const exp=document.getElementById("exp"); exp.classList.add("hide"); exp.innerHTML="";
+  document.getElementById("nextBtn").classList.add("hide");
+}
+
+function choose(i,btn){
+  if(answered) return;
+  answered=true;
+  const qi=order[idx], q=QUESTIONS[qi];
+  const opts=document.querySelectorAll(".opt");
+  opts.forEach((b,bi)=>{ b.disabled=true; if(bi===q.a)b.classList.add("correct"); });
+  if(i===q.a){ score++; }
+  else{ btn.classList.add("wrong"); missedThisRun.push(qi); }
+  document.getElementById("score").textContent=`Score: ${score}`;
+  const exp=document.getElementById("exp");
+  exp.innerHTML=`<b>${i===q.a?"✓ Correct":"✗ Correct answer: "+q.o[q.a]}</b><br>${q.e}`;
+  exp.classList.remove("hide");
+  document.getElementById("nextBtn").classList.remove("hide");
+  document.getElementById("nextBtn").textContent = (idx+1<order.length)?"Next →":"See results";
+}
+
+function next(){
+  if(idx+1<order.length){ idx++; render(); }
+  else finish();
+}
+
+function finish(){
+  // update saved wrong set: add new misses; if retrying wrong-mode, remove ones now correct
+  let saved=loadWrong();
+  if(mode==="wrong"){ saved = saved.filter(qi=>missedThisRun.includes(qi)); }
+  saved=[...saved, ...missedThisRun];
+  saveWrong(saved);
+
+  const pct=Math.round((score/order.length)*100);
+  document.getElementById("pct").textContent=pct+"%";
+  const pass=pct>=PASS*100;
+  const v=document.getElementById("verdict");
+  v.className=pass?"pass":"fail";
+  v.textContent=pass?"PASS — you'd clear the 80% bar 🎉":"Below 80% — keep drilling the misses";
+  document.getElementById("scoreLine").textContent=`${score} of ${order.length} correct`;
+
+  const ml=document.getElementById("missList"); ml.innerHTML="";
+  if(missedThisRun.length){
+    ml.innerHTML=`<div style="margin:18px 0 6px;font-weight:600">Review your misses (${missedThisRun.length}):</div>`;
+    missedThisRun.forEach(qi=>{
+      const q=QUESTIONS[qi];
+      const d=document.createElement("div"); d.className="missrow";
+      d.innerHTML=`<b>${q.q}</b><span class="pill">${q.t}</span><br><span style="color:var(--good)">Answer: ${q.o[q.a]}</span><br><span style="color:var(--muted)">${q.e}</span>`;
+      ml.appendChild(d);
+    });
+  } else {
+    ml.innerHTML=`<div style="margin:18px 0;text-align:center;color:var(--good)">Perfect run — nothing missed! ✅</div>`;
+  }
+  const total=loadWrong().length;
+  const rr=document.getElementById("resRetry");
+  rr.classList.toggle("hide",total===0);
+  document.getElementById("resWrongN").textContent=total;
+  show("result");
+}
+
+function quitToStart(){ refreshStart(); show("start"); }
+function show(id){ ["start","quiz","result"].forEach(s=>document.getElementById(s).classList.toggle("hide",s!==id)); }
+
+refreshStart();
+</script>
+</body>
+</html>
