@@ -21,6 +21,7 @@
   button:disabled{opacity:.5;cursor:default}
   .btn-ghost{background:transparent;border:1px solid var(--line);color:var(--txt)}
   .btn-ghost:hover{background:var(--card2)}
+  .btn-ghost.tagged{border-color:#e0a93b;color:#e0a93b;background:rgba(224,169,59,.10)}
   .btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
   .bar{height:8px;background:var(--card2);border-radius:99px;overflow:hidden;margin:14px 0}
   .bar > i{display:block;height:100%;background:var(--accent);width:0;transition:.25s}
@@ -52,15 +53,23 @@
 
   <!-- START -->
   <div id="start" class="card">
+    <div id="resumeAvail" class="hide" style="margin-bottom:14px;padding:12px;background:var(--card2);border-radius:10px;color:var(--txt)">
+      ⏸️ You have a quiz in progress — <b id="resumeInfo"></b>. Pick up where you left off.
+    </div>
     <div id="wrongAvail" class="hide" style="margin-bottom:14px;padding:12px;background:var(--badbg);border-radius:10px;color:var(--txt)">
-      You have <b id="wrongCount">0</b> questions you got wrong last time.
+      You have <b id="wrongCount">0</b> saved questions you got wrong — drill them anytime.
     </div>
     <div class="btn-row">
+      <button id="resumeBtn" class="hide" onclick="resumeQuiz()">▶️ Resume (<span id="resumeN"></span>)</button>
       <button onclick="startQuiz('all')">Start full quiz (<span id="totalN">0</span> Q)</button>
       <button id="retryBtn" class="btn-ghost hide" onclick="startQuiz('wrong')">🔁 Retry only my wrong ones (<span id="wrongN">0</span>)</button>
+      <button id="taggedBtn" class="btn-ghost hide" onclick="startQuiz('tagged')">🔖 Study my tagged (<span id="taggedN">0</span>)</button>
     </div>
     <label class="toggle"><input type="checkbox" id="shuffle" checked> Shuffle question order</label>
-    <div class="note">Includes all 25 questions from the <b>official MN DPS Class D Practice Test</b> (public domain), 21 questions drawn from the <b>official 2026 MN Driver's Manual</b> (with chapter cites), the 7 free samples from driving-tests.org, plus more manual-based questions. "Official ·" and "Manual ·" questions are the highest-value ones. This is practice — the real exam pulls 40 from a non-public state bank.</div>
+    <div class="btn-row" style="margin-top:10px">
+      <button id="resetBtn" class="btn-ghost hide" style="font-size:.82rem;padding:8px 12px" onclick="resetSaved()">Reset saved progress &amp; misses</button>
+    </div>
+    <div class="note">130+ questions: all 25 from the <b>official MN DPS Class D Practice Test</b> (public domain), 70+ drawn from a full read of the <b>official 2026 MN Driver's Manual</b> (with chapter cites), and 7 free samples from driving-tests.org. "Official ·" and "Manual ·" questions are the highest-value ones. This is practice — the real exam pulls 40 from a non-public state bank, so confirm anything against the manual.</div>
   </div>
 
   <!-- QUIZ -->
@@ -70,10 +79,11 @@
     <span class="topic" id="topic"></span>
     <div class="q" id="qText"></div>
     <div id="opts"></div>
+    <button id="tagBtn" class="btn-ghost" style="font-size:.82rem;padding:7px 12px;margin:2px 0 12px" onclick="toggleTag()">🏷️ Tag to memorize</button>
     <div id="exp" class="exp hide"></div>
     <div class="btn-row">
       <button id="nextBtn" class="hide" onclick="next()">Next →</button>
-      <button class="btn-ghost" onclick="quitToStart()">Quit</button>
+      <button class="btn-ghost" onclick="quitToStart()">Save &amp; quit</button>
     </div>
   </div>
 
@@ -185,16 +195,92 @@ const QUESTIONS = [
   {t:"Manual · Mopeds",q:"In Minnesota, a 'motorized bicycle' (moped) is defined by a top speed of:",o:["20 mph or less","30 mph or less","40 mph or less","45 mph or less"],a:1,e:"A moped is defined by its speed capacity of 30 mph or less. [Ch.4]"},
   {t:"Manual · Truck Blind Spots",q:"A large truck's rear blind spot can extend up to how far behind the trailer?",o:["50 feet","100 feet","200 feet","300 feet"],a:2,e:"Truck blind spots reach ~20 feet in front and up to 200 feet behind — if you can't see the mirrors, the driver can't see you. [Ch.6]"},
   {t:"Manual · Permits",q:"A new driver age 19 or older must hold an instruction permit for at least how long before the road test?",o:["One month","Three months","Six months","One year"],a:1,e:"19+ must hold the permit at least 3 months (90 days); age 18 and under must hold it 6 months. [Ch.1]"},
-  {t:"Manual · Crash Safety",q:"According to the manual, a crash can be fatal at speeds as low as:",o:["5 mph","12 mph","25 mph","40 mph"],a:1,e:"You can be killed in a crash even at speeds as low as 12 mph — always buckle up. [Ch.4]"}
+  {t:"Manual · Crash Safety",q:"According to the manual, a crash can be fatal at speeds as low as:",o:["5 mph","12 mph","25 mph","40 mph"],a:1,e:"You can be killed in a crash even at speeds as low as 12 mph — always buckle up. [Ch.4]"},
+
+  // --- 53 more questions from a full read of the 2026 MN Driver's Manual (Ch.3-5, public domain) ---
+  {t:"Manual · Lane Rules",q:"You must drive on the right side of the road EXCEPT when:",o:["You are in a hurry","You are passing, the right side is closed, or the road is one-way","There is no traffic","It is raining"],a:1,e:"Stay right except when passing, when the right side is closed, on 3-lane or one-way roads, or moving over for an emergency vehicle. [Ch.3]"},
+  {t:"Manual · Speed Limits",q:"Under Minnesota's basic speed law, the posted speed limit is:",o:["A suggestion","The maximum allowed for ideal conditions","The minimum you must drive","The average speed of traffic"],a:1,e:"The posted limit is the maximum for ideal conditions — slow down for weather, traffic, or road conditions. [Ch.3]"},
+  {t:"Manual · Speed Limits",q:"On roads with a posted minimum speed, driving slower than the minimum under normal conditions is:",o:["Legal","Illegal","Encouraged","Only illegal at night"],a:1,e:"It's illegal to drive slower than a posted minimum speed under normal conditions. [Ch.3]"},
+  {t:"Manual · Right-of-Way",q:"If you approach an intersection at an unlawful (too fast) speed, you:",o:["Keep the right of way","Lose the right-of-way privilege","Get a head start","Must honk"],a:1,e:"Approaching at an unlawful speed forfeits the right-of-way you'd have had at a lawful speed. [Ch.3]"},
+  {t:"Manual · Emergency Vehicles",q:"Failing to slow down for a stopped emergency vehicle with flashing lights adds a surcharge of at least:",o:["$10","$25","$100","$500"],a:1,e:"At least a $25 surcharge is added to the fine if you don't slow for a stopped emergency vehicle. [Ch.3]"},
+  {t:"Manual · Signaling",q:"Hand and arm turn signals:",o:["Can be used anytime","Should not be used at night or when a vehicle blocks their view","Are illegal in Minnesota","Replace brake lights"],a:1,e:"Hand signals are fine in daylight but not at night or when your vehicle hides them. [Ch.3]"},
+  {t:"Manual · Lane Use",q:"While driving in a traffic lane you must:",o:["Weave to stay alert","Stay within a single lane without weaving or straddling the markings","Straddle two lanes on wide roads","Drive on the line"],a:1,e:"Stay within one lane — don't weave or straddle the lane markings. [Ch.3]"},
+  {t:"Manual · Turns",q:"While waiting to make a left turn at a green light, keep your front wheels:",o:["Turned left, ready to go","Pointed straight ahead","Turned right","Turned toward the curb"],a:1,e:"Keep wheels straight — if you're rear-ended you won't be pushed into oncoming traffic. [Ch.3]"},
+  {t:"Manual · Turns",q:"When making a left turn, you should finish the turn in:",o:["Any open lane","The first lane just right of the center line","The far right lane","The shoulder"],a:1,e:"Enter from the lane nearest the center line and finish in the first lane right of center. [Ch.3]"},
+  {t:"Manual · Roundabouts",q:"Inside a roundabout, you travel:",o:["Clockwise","Counterclockwise","Whichever way is shorter","Straight through"],a:1,e:"Drive counterclockwise around the island until your exit. [Ch.3]"},
+  {t:"Manual · Roundabouts",q:"Within a roundabout, you should NOT:",o:["Yield on entry","Stop, pass, or change lanes","Use your exit signal","Watch for pedestrians"],a:1,e:"Don't stop, pass, or change lanes inside a roundabout. [Ch.3]"},
+  {t:"Manual · Roundabouts",q:"If an emergency vehicle approaches while you're in a roundabout, you should:",o:["Stop immediately where you are","Exit the roundabout first, then pull over","Speed up and circle again","Pull into the center"],a:1,e:"Don't stop in the roundabout — exit first, then pull over. [Ch.3]"},
+  {t:"Manual · J-Turns",q:"At a J-turn, a driver on the side street approaching the divided highway must first:",o:["Turn left across traffic","Make a right turn","Go straight across","Stop in the median"],a:1,e:"Turn right first, then use the median left-turn lane to complete a U-turn. [Ch.3]"},
+  {t:"Manual · U-Turns",q:"U-turns are specifically illegal:",o:["In parking lots","On interstate freeways, and near hills/curves where you can't be seen from 1,000 feet","At any green light","On residential streets"],a:1,e:"No U-turns on interstate freeways or where you can't be seen 1,000 feet away. [Ch.3]"},
+  {t:"Manual · Passing",q:"You may pass another vehicle on the right when:",o:["Never","The vehicle ahead is turning left, or on a one-way/multi-lane road — and it's safe","On the shoulder","In a bike lane"],a:1,e:"Passing on the right is allowed only in limited cases (e.g., the car ahead is turning left) — never on the shoulder or in a bike lane. [Ch.3]"},
+  {t:"Manual · Backing Up",q:"Backing up on a freeway or expressway is:",o:["Allowed if you missed your exit","Not allowed (except emergency vehicles on duty)","Allowed at night","Allowed on the shoulder"],a:1,e:"Never back up on a freeway — it can bring a careless/reckless driving charge. [Ch.3]"},
+  {t:"Manual · Parking",q:"When you parallel park, your wheels should be no more than how far from the curb?",o:["6 inches","12 inches","18 inches","24 inches"],a:1,e:"Park within 12 inches of the curb when parallel parking. [Ch.3]"},
+  {t:"Manual · Parking",q:"When parking facing downhill, turn your front wheels:",o:["Away from the curb","Toward the curb","Straight ahead","It doesn't matter"],a:1,e:"Downhill: wheels toward the curb, so the car rolls into it if it moves. [Ch.3]"},
+  {t:"Manual · Parking",q:"When parking facing uphill next to a curb, turn your front wheels:",o:["Toward the curb","Away from the curb","Straight ahead","Toward traffic"],a:1,e:"Uphill with a curb: wheels away from the curb so the car rolls back into it. [Ch.3]"},
+  {t:"Manual · Child Safety",q:"Children under 13 should ride:",o:["In the front seat","In the back seat when it is available","Anywhere with a seat belt","On an adult's lap"],a:1,e:"The back seat is safest — children under 13 ride in back when available. [Ch.3]"},
+  {t:"Manual · Child Safety",q:"A child must ride in a rear-facing car seat until at least what age (within the seat's limits)?",o:["Age 1","Age 2","Age 4","Age 6"],a:1,e:"Rear-facing until at least age 2, longer if still within the seat's height/weight limits. [Ch.3]"},
+  {t:"Manual · Child Safety",q:"A booster seat is generally required for children of about what age range?",o:["1 to 3","4 to 9","8 to 12","10 to 14"],a:1,e:"Roughly ages 4 to 9 (until big enough for a seat belt alone) use a booster. [Ch.3]"},
+  {t:"Manual · Child Safety",q:"If no date is stamped on it, a child car seat should be considered expired after:",o:["2 years","4 years","6 years","10 years"],a:2,e:"Replace child restraints 6 years after manufacture (or by the stamped date). [Ch.3]"},
+  {t:"Manual · Airbags",q:"A rear-facing infant seat must never be placed:",o:["In the back seat","In front of an active airbag","Near a window","Behind the driver"],a:1,e:"Never put a rear-facing seat in front of an active airbag. [Ch.3]"},
+  {t:"Manual · Seat Belts",q:"Not wearing a seat belt makes your chance of being killed or injured in a crash about:",o:["The same","Two times greater","Four times greater","Ten times greater"],a:2,e:"About four times greater without a seat belt. [Ch.3]"},
+  {t:"Manual · Airbags",q:"The recommended hand positions on the steering wheel are:",o:["10 and 2","9 and 3 (or 8 and 4)","12 and 6","One hand at 12"],a:1,e:"Use 9-and-3 or 8-and-4 so an airbag won't force your hands into your face. [Ch.3]"},
+  {t:"Manual · Insurance",q:"If you don't have proof of insurance with you after a crash, you must provide it within:",o:["24 hours","48 hours","72 hours","One week"],a:2,e:"Provide insurance details within 72 hours if you didn't have them at the scene. [Ch.3]"},
+  {t:"Manual · Insurance",q:"Driving an uninsured vehicle can result in:",o:["A warning only","A fine up to $1,000 and up to 90 days in jail","Points but no fine","Loss of plates only"],a:1,e:"Up to a $1,000 fine, up to 90 days jail, and revoked plates/registration. [Ch.3]"},
+  {t:"Manual · Stopping",q:"At a freeway on-ramp meter showing a red light, you must:",o:["Merge immediately","Come to a complete stop","Slow to 10 mph","Yield only"],a:1,e:"Stop at a red ramp meter and go on green — it controls freeway entry. [Ch.4]"},
+  {t:"Manual · School Buses",q:"Passing on the right side of a school bus while its red or yellow lights flash is:",o:["Legal if slow","Against the law","Allowed on multilane roads","Allowed if no kids are seen"],a:1,e:"It's illegal to pass a school bus on the right while its red or yellow lights flash. [Ch.4]"},
+  {t:"Manual · School Buses",q:"After stopping for a school bus with flashing red lights, you must stay stopped until:",o:["The bus moves","The red lights stop flashing","5 seconds pass","You honk"],a:1,e:"Stay stopped (facing either direction) until the red lights stop flashing. [Ch.4]"},
+  {t:"Manual · School Buses",q:"On a divided roadway, you do NOT have to stop for a school bus with red lights flashing when:",o:["It is raining","The bus is on the opposite side of the physical divider","You are in a hurry","There are no children"],a:1,e:"No stop needed if the bus is across a physical divider/median from you. [Ch.4]"},
+  {t:"Manual · Right-of-Way",q:"At an uncontrolled T-intersection, the driver who is turning must:",o:["Go first","Yield to all cross traffic","Honk and proceed","Speed up"],a:1,e:"At an uncontrolled T, the turning driver yields to traffic on the through road. [Ch.4]"},
+  {t:"Manual · Right-of-Way",q:"On a green left-turn arrow, you must:",o:["Turn without looking","Yield to vehicles and pedestrians already in the intersection","Stop and wait","Yield to no one"],a:1,e:"Even with a green arrow, yield to anyone already in the intersection. [Ch.4]"},
+  {t:"Manual · Right-of-Way",q:"When a funeral procession identifies itself with headlights or hazards, you must:",o:["Pass it quickly","Yield to the entire procession","Merge into it","Honk"],a:1,e:"Yield to the whole funeral procession once it signals itself. [Ch.4]"},
+  {t:"Manual · Emergency Vehicles",q:"You do NOT need to stop for an approaching emergency vehicle when:",o:["It is daytime","It is separated from your lane by a physical barrier or median","You are on a highway","You can't hear the siren"],a:1,e:"If a fence, wall, or median separates your lane from it, you don't have to stop. [Ch.4]"},
+  {t:"Manual · Pedestrians",q:"When you see a pedestrian using a white cane or guide dog, you should:",o:["Honk to alert them","Not use your horn or rev your engine","Rev to warn them","Flash your lights"],a:1,e:"Don't honk or rev near blind pedestrians — it can disorient them. Yield. [Ch.4]"},
+  {t:"Manual · Pedestrians",q:"If another vehicle is stopped at a crosswalk for a pedestrian, you may:",o:["Pass it if you're careful","Not pass it — it's illegal","Pass on the right only","Pass if no kids"],a:1,e:"Never pass a vehicle stopped for a pedestrian — someone may be crossing where you can't see. [Ch.4]"},
+  {t:"Manual · Pedestrians",q:"If you must walk on a road with no sidewalk, you should walk:",o:["With the flow of traffic","Facing oncoming traffic (on the left)","In the middle","On either side"],a:1,e:"Walk facing oncoming traffic so you can see and react to vehicles. [Ch.4]"},
+  {t:"Manual · Bicycles",q:"Bicyclists on Minnesota roads must ride:",o:["Against traffic","In the same direction as traffic","On sidewalks only","In the center of every lane"],a:1,e:"Bikes are legal vehicles and travel with the flow of traffic, obeying all traffic laws. [Ch.4]"},
+  {t:"Manual · Commercial Vehicles",q:"A vehicle is generally classified as 'commercial' when it weighs more than:",o:["10,000 pounds","18,000 pounds","26,000 pounds","40,000 pounds"],a:2,e:"Commercial vehicles weigh more than 26,000 pounds (buses and placarded hazmat also count). [Ch.4]"},
+  {t:"Manual · Commercial Vehicles",q:"When following a large truck at night, you should:",o:["Use high beams","Dim your headlights","Turn lights off","Flash your brights"],a:1,e:"Dim your headlights — a truck's big mirrors reflect light and can blind the driver. [Ch.4]"},
+  {t:"Manual · Railroad Crossings",q:"At a railroad crossing you should NOT:",o:["Look both ways","Shift gears while in the crossing","Stop 10 feet back","Wait for gates to rise"],a:1,e:"Don't shift gears in a crossing (with manual, shift down first) to avoid stalling on the tracks. [Ch.4]"},
+  {t:"Manual · Railroad Crossings",q:"It is illegal to pass any vehicle within how many feet of a railroad crossing?",o:["50 feet","100 feet","150 feet","200 feet"],a:1,e:"No passing within 100 feet of a railroad crossing. [Ch.4]"},
+  {t:"Manual · Work Zones",q:"Speeding in a work zone adds an extra fine of about:",o:["$75","$150","$300","$500"],a:2,e:"Work-zone speeding adds $300 on top of the regular speeding ticket. [Ch.4]"},
+  {t:"Manual · Zipper Merge",q:"When a lane is closing in heavy, slow traffic, the 'zipper merge' means you should:",o:["Merge as early as possible","Stay in your lane to the merge point, then take turns merging","Speed up to pass everyone","Straddle both lanes"],a:1,e:"Use both lanes to the merge point and alternate — it cuts backups by up to 40%. [Ch.4]"},
+  {t:"Manual · Signs",q:"An orange road sign indicates:",o:["A services area","A construction or work zone","A historic site","A school zone"],a:1,e:"Orange signs warn of construction/work zones. [Ch.5]"},
+  {t:"Manual · Signs",q:"A green road sign is used to:",o:["Warn of hazards","Guide and give directions/information","Prohibit actions","Mark construction"],a:1,e:"Green signs guide and inform — directions, distances, exits. [Ch.5]"},
+  {t:"Manual · Signs",q:"Blue road signs indicate:",o:["Warnings","Services for motorists (gas, food, lodging)","No passing","Construction"],a:1,e:"Blue signs point to motorist services. [Ch.5]"},
+  {t:"Manual · Signs",q:"A brown road sign indicates:",o:["A work zone","Historic, cultural, or recreational sites","A railroad","A hospital"],a:1,e:"Brown signs mark parks and historic/cultural/recreational areas. [Ch.5]"},
+  {t:"Manual · Signs",q:"A pentagon-shaped (5-sided) sign indicates:",o:["A stop","A railroad crossing","A school zone or crossing","A yield"],a:2,e:"The pentagon shape marks a school zone or crossing. [Ch.5]"},
+  {t:"Manual · Signs",q:"A crossbuck (white X-shaped sign) marks:",o:["A pedestrian crossing","A railroad crossing","A dead end","A hospital"],a:1,e:"The X-shaped crossbuck marks a railroad crossing. [Ch.5]"},
+  {t:"Manual · Signs",q:"Fluorescent yellow-green signs are used for:",o:["Construction","Pedestrian, bicycle, and school crossings","Freeway exits","No-passing zones"],a:1,e:"Yellow-green signs warn of pedestrian, bicycle, and school crossing areas. [Ch.5]"},
+  {t:"Manual · Speed Limits",q:"On a MN road with no posted speed signs, what is the default limit on an urban or town road?",o:["20 mph","25 mph","30 mph","35 mph"],a:2,e:"Unposted urban/town roads default to 30 mph. (Defaults: 10 alley, 30 town, 55 elsewhere.) [Ch.3]"},
+  {t:"Manual · Speed Limits",q:"On a MN road with no posted speed signs, what is the default limit in all other locations (e.g., rural roads)?",o:["45 mph","50 mph","55 mph","65 mph"],a:2,e:"Anywhere that isn't an alley or urban/town road defaults to 55 mph. (Defaults: 10 alley, 30 town, 55 elsewhere.) [Ch.3]"},
+  {t:"Manual · Speed Limits",q:"Minnesota's three default (unposted) speed limits are:",o:["5 / 25 / 50 mph","10 / 30 / 55 mph","15 / 35 / 60 mph","10 / 25 / 45 mph"],a:1,e:"10 mph in alleys, 30 mph on urban/town roads, 55 mph everywhere else. [Ch.3]"}
 ];
 
 /* ---------- STATE ---------- */
 const PASS = 0.8;
 const LS_KEY = "mn_quiz_wrong_v1";
+const PROG_KEY = "mn_quiz_progress_v1";
+const TAG_KEY = "mn_quiz_tagged_v1";
 let order=[], idx=0, score=0, answered=false, missedThisRun=[], mode="all";
 
 function loadWrong(){ try{ return JSON.parse(localStorage.getItem(LS_KEY))||[]; }catch(e){ return []; } }
 function saveWrong(arr){ try{ localStorage.setItem(LS_KEY, JSON.stringify([...new Set(arr)])); }catch(e){} }
+function loadTags(){ try{ return JSON.parse(localStorage.getItem(TAG_KEY))||[]; }catch(e){ return []; } }
+function saveTags(a){ try{ localStorage.setItem(TAG_KEY, JSON.stringify([...new Set(a)])); }catch(e){} }
+function toggleTag(){
+  const qi=order[idx]; let t=loadTags();
+  if(t.includes(qi)) t=t.filter(x=>x!==qi); else t.push(qi);
+  saveTags(t); updateTagBtn();
+}
+function updateTagBtn(){
+  const qi=order[idx]; const tagged=loadTags().includes(qi);
+  const b=document.getElementById("tagBtn");
+  b.textContent = tagged ? "🔖 Tagged — tap to remove" : "🏷️ Tag to memorize";
+  b.classList.toggle("tagged", tagged);
+}
+function loadProg(){ try{ return JSON.parse(localStorage.getItem(PROG_KEY)); }catch(e){ return null; } }
+function saveProg(){ try{ localStorage.setItem(PROG_KEY, JSON.stringify({mode,order,idx,score,missed:missedThisRun})); }catch(e){} }
+function clearProg(){ try{ localStorage.removeItem(PROG_KEY); }catch(e){} }
 
 function refreshStart(){
   document.getElementById("totalN").textContent = QUESTIONS.length;
@@ -204,15 +290,46 @@ function refreshStart(){
   document.getElementById("retryBtn").classList.toggle("hide",!has);
   document.getElementById("wrongCount").textContent = w.length;
   document.getElementById("wrongN").textContent = w.length;
+
+  const p = loadProg();
+  const inProg = p && p.order && p.idx < p.order.length;
+  document.getElementById("resumeAvail").classList.toggle("hide",!inProg);
+  document.getElementById("resumeBtn").classList.toggle("hide",!inProg);
+  if(inProg){
+    const label = p.mode==="wrong" ? "retry-misses quiz" : "full quiz";
+    document.getElementById("resumeInfo").textContent = `question ${p.idx+1} of ${p.order.length} (${label})`;
+    document.getElementById("resumeN").textContent = `Q ${p.idx+1}/${p.order.length}`;
+  }
+  const t = loadTags();
+  document.getElementById("taggedBtn").classList.toggle("hide", t.length===0);
+  document.getElementById("taggedN").textContent = t.length;
+  document.getElementById("resetBtn").classList.toggle("hide", !(has || inProg || t.length));
 }
 
 function startQuiz(m){
+  const p=loadProg();
+  if(p && p.order && p.idx < p.order.length){
+    if(!confirm("Start a new quiz? Your in-progress quiz will be discarded.")) return;
+  }
   mode=m;
-  let pool = m==="wrong" ? loadWrong().slice() : QUESTIONS.map((_,i)=>i);
-  if(pool.length===0){ alert("No wrong questions saved yet — take the full quiz first."); return; }
+  let pool = m==="wrong" ? loadWrong().slice() : m==="tagged" ? loadTags().slice() : QUESTIONS.map((_,i)=>i);
+  if(pool.length===0){ alert(m==="tagged" ? "You haven't tagged any questions yet — tap 'Tag to memorize' on a question first." : "No wrong questions saved yet — take the full quiz first."); return; }
   if(document.getElementById("shuffle").checked){ for(let i=pool.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[pool[i],pool[j]]=[pool[j],pool[i]];} }
   order=pool; idx=0; score=0; missedThisRun=[];
   show("quiz"); render();
+}
+
+function resumeQuiz(){
+  const p=loadProg();
+  if(!p || !p.order){ refreshStart(); return; }
+  mode=p.mode; order=p.order; idx=p.idx; score=p.score; missedThisRun=p.missed||[];
+  if(idx>=order.length){ clearProg(); refreshStart(); return; }
+  show("quiz"); render();
+}
+
+function resetSaved(){
+  if(!confirm("Clear your saved progress AND your saved wrong-question list?")) return;
+  clearProg(); saveWrong([]); refreshStart();
 }
 
 function render(){
@@ -224,14 +341,18 @@ function render(){
   document.getElementById("topic").textContent=q.t;
   document.getElementById("qText").textContent=q.q;
   const ob=document.getElementById("opts"); ob.innerHTML="";
-  q.o.forEach((text,i)=>{
+  let ord=q.o.map((_,i)=>i);
+  for(let i=ord.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[ord[i],ord[j]]=[ord[j],ord[i]];}
+  ord.forEach(origIdx=>{
     const b=document.createElement("button");
-    b.className="opt"; b.textContent=text;
-    b.onclick=()=>choose(i,b);
+    b.className="opt"; b.textContent=q.o[origIdx]; b.dataset.orig=origIdx;
+    b.onclick=()=>choose(origIdx,b);
     ob.appendChild(b);
   });
   const exp=document.getElementById("exp"); exp.classList.add("hide"); exp.innerHTML="";
   document.getElementById("nextBtn").classList.add("hide");
+  updateTagBtn();
+  saveProg();
 }
 
 function choose(i,btn){
@@ -239,7 +360,7 @@ function choose(i,btn){
   answered=true;
   const qi=order[idx], q=QUESTIONS[qi];
   const opts=document.querySelectorAll(".opt");
-  opts.forEach((b,bi)=>{ b.disabled=true; if(bi===q.a)b.classList.add("correct"); });
+  opts.forEach(b=>{ b.disabled=true; if(Number(b.dataset.orig)===q.a)b.classList.add("correct"); });
   if(i===q.a){ score++; }
   else{ btn.classList.add("wrong"); missedThisRun.push(qi); }
   document.getElementById("score").textContent=`Score: ${score}`;
@@ -282,6 +403,7 @@ function finish(){
   } else {
     ml.innerHTML=`<div style="margin:18px 0;text-align:center;color:var(--good)">Perfect run — nothing missed! ✅</div>`;
   }
+  clearProg();
   const total=loadWrong().length;
   const rr=document.getElementById("resRetry");
   rr.classList.toggle("hide",total===0);
